@@ -1,4 +1,4 @@
-# TokenCheck
+# Token Check
 
 A Zepp OS mini-app that shows your Claude plan usage (5-hour and weekly windows) on your watch.
 
@@ -9,6 +9,10 @@ app-side/index.js   Side Service (runs in the Zepp phone app): calls the Anthrop
 setting/index.js    Settings App (in the Zepp phone app): paste + save your token
 app.json            Manifest: round ("r") and square ("s") screens, API 3.0+
 ```
+
+On the watch, each bar shows % used. The thin white tick marks where you would be if you
+spread usage evenly over the window, and the note beside "Resets in…" says how far over or
+under that pace you are. The screen refetches every 5 minutes while it stays open.
 
 How it works: when you open the app (or tap **Sync**), the watch asks the phone. The
 Side Service reads the token from `settingsStorage`, calls
@@ -67,15 +71,16 @@ because this repo is already a project.)
 
 ### 4. Add your token
 
-Zepp app → **Profile → your watch → App Settings → TokenCheck**. Paste the token, tap
-**Save**. The page shows `Saved: ••••abcd` when it's stored.
+Zepp app → **Profile → your watch → App Settings → Token Check**. Tap the dashed
+**Tap to paste token** box, paste the token and confirm. It saves right away, and the page shows
+**Token saved ••••abcd**.
 
 ### 5. Check the response shape
 
 With `zeus dev` running, or in the Zepp app's developer log, look for:
 
 ```
-[TokenCheck] HTTP 200 raw: {"five_hour":{"utilization":12,"resets_at":"…"},"seven_day":{…},…}
+[Token Check] HTTP 200 raw: {"five_hour":{"utilization":12,"resets_at":"…"},"seven_day":{…},…}
 ```
 
 The app reads `five_hour` and `seven_day`, using `utilization` (percent, 0–100) and `resets_at`

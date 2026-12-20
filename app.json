@@ -2,7 +2,7 @@
   "configVersion": "v3",
   "app": {
     "appId": 1093120,
-    "appName": "TokenCheck",
+    "appName": "Token Check",
     "appType": "app",
     "version": { "code": 1, "name": "1.0.0" },
     "icon": "icon.png",
@@ -25,6 +25,6 @@
       "designWidth": 480
     }
   },
-  "i18n": { "en-US": { "appName": "TokenCheck" } },
+  "i18n": { "en-US": { "appName": "Token Check" } },
   "defaultLanguage": "en-US"
 }

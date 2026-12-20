@@ -28,7 +28,7 @@ function fail(error, message) {
 AppSideService(
   BaseSideService({
     onInit() {
-      this.log('TokenCheck side service started')
+      this.log('Token Check side service started')
     },
 
     onRequest(req, res) {
@@ -68,7 +68,7 @@ AppSideService(
         }
       }
       // Raw response (never contains the token) so you can see its shape in the Zeus/phone log.
-      console.log('[TokenCheck] HTTP ' + resp.status + ' raw: ' + JSON.stringify(body))
+      console.log('[Token Check] HTTP ' + resp.status + ' raw: ' + JSON.stringify(body))
 
       if (resp.status === 401) return fail('auth', 'Token invalid or expired. Paste a fresh one.')
       if (resp.status === 403) return fail('auth', 'Token not allowed to read usage (403).')
