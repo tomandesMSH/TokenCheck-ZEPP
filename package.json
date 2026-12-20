@@ -1,0 +1,13 @@
+{
+  "name": "tokencheck-zepp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zepp OS mini-app showing Claude plan usage",
+  "main": "app.js",
+  "devDependencies": {
+    "@zeppos/device-types": "^3.0.0"
+  },
+  "dependencies": {
+    "@zeppos/zml": "0.0.50"
+  }
+}
