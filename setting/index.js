@@ -1,5 +1,5 @@
 // Settings page shown inside the Zepp phone app (Profile > your watch > App settings > Token Check).
-// The token is stored in settingsStorage, which is only readable by this app's side service.
+// Tokens are stored in settingsStorage, which is only readable by this app's side service.
 // Writing to settingsStorage re-renders this page, so the status card updates right after saving.
 
 const ORANGE = '#d97757'
@@ -7,8 +7,15 @@ const INK = '#1f1e1d'
 const MUTED = '#6b6a68'
 const LINE = '#e3e1dc'
 
-function clean(val) {
-  return (val || '').trim().replace(/^Bearer\s+/i, '')
+// Accepts the whole .credentials.json, or either token on its own.
+// Returns { token, refreshToken }, each possibly undefined.
+function parsePaste(val) {
+  const s = (val || '').trim()
+  const access = s.match(/sk-ant-oat01-[A-Za-z0-9_-]+/)
+  const refresh = s.match(/sk-ant-ort01-[A-Za-z0-9_-]+/)
+  if (access || refresh) return { token: access && access[0], refreshToken: refresh && refresh[0] }
+  const bare = s.replace(/^Bearer\s+/i, '')
+  return { token: bare || undefined }
 }
 
 function card(children, extra) {
@@ -35,13 +42,19 @@ AppSettingsPage({
   build(props) {
     const storage = props.settingsStorage
     const saved = storage.getItem('token') || ''
-    const looksRight = saved.startsWith('sk-ant-oat')
+    const refresh = storage.getItem('refreshToken') || ''
+    const looksRight = !saved || saved.startsWith('sk-ant-oat')
 
-    const status = saved
+    const status = saved || refresh
       ? card(
           [
-            Text({ style: { fontSize: '15px', fontWeight: 'bold', color: INK } }, ['Token saved']),
-            p(`••••${saved.slice(-4)}`, { fontFamily: 'monospace', marginTop: '4px' }),
+            Text({ style: { fontSize: '15px', fontWeight: 'bold', color: INK } }, [saved ? 'Token saved' : 'Refresh token saved']),
+            saved ? p(`••••${saved.slice(-4)}`, { fontFamily: 'monospace', marginTop: '4px' }) : null,
+            refresh
+              ? p('Auto-renew on: the app gets a new token by itself when this one expires.', { marginTop: '8px' })
+              : p('Auto-renew off: no refresh token, so you will need to paste a new token when this one expires.', {
+                  marginTop: '8px',
+                }),
             looksRight
               ? null
               : p('This does not start with sk-ant-oat. Make sure you copied claudeAiOauth.accessToken.', {
@@ -50,9 +63,12 @@ AppSettingsPage({
                 }),
             View({ style: { marginTop: '12px' } }, [
               Button({
-                label: 'Remove token',
+                label: 'Remove tokens',
                 style: { fontSize: '14px', borderRadius: '8px', color: INK, background: '#f1efea' },
-                onClick: () => storage.removeItem('token'),
+                onClick: () => {
+                  storage.removeItem('token')
+                  storage.removeItem('refreshToken')
+                },
               }),
             ]),
           ].filter(Boolean),
@@ -72,11 +88,11 @@ AppSettingsPage({
       status,
 
       card([
-        Text({ style: { fontSize: '15px', fontWeight: 'bold', color: INK } }, [saved ? 'Replace token' : 'Add token']),
-        p('Tap the box, paste the token and confirm. It saves right away.', { marginTop: '4px', marginBottom: '12px' }),
+        Text({ style: { fontSize: '15px', fontWeight: 'bold', color: INK } }, [saved || refresh ? 'Replace credentials' : 'Add credentials']),
+        p('Tap the box, paste the whole .credentials.json file (or just a token) and confirm. It saves right away.', { marginTop: '4px', marginBottom: '12px' }),
         TextInput({
-          label: 'Tap to paste token',
-          placeholder: 'sk-ant-oat01-…',
+          label: 'Tap to paste credentials',
+          placeholder: '{"claudeAiOauth":{…}}',
           value: '',
           maxLength: 4096,
           labelStyle: { fontSize: '15px', color: ORANGE },
@@ -87,30 +103,39 @@ AppSettingsPage({
             textAlign: 'center',
           },
           onChange: (val) => {
-            const token = clean(val)
+            const { token, refreshToken } = parsePaste(val)
             if (token) storage.setItem('token', token)
+            if (refreshToken) storage.setItem('refreshToken', refreshToken)
+            // A pasted access token alone replaces the old login, so drop its stale refresh token.
+            else if (token) storage.removeItem('refreshToken')
           },
         }),
       ]),
 
       card([
         Text({ style: { fontSize: '15px', fontWeight: 'bold', color: INK } }, ['Where to find it']),
-        p('On the computer where you use Claude Code, open:', { marginTop: '4px' }),
-        p('%USERPROFILE%\\.claude\\.credentials.json  (Windows/Linux: ~/.claude/.credentials.json)', {
+        p('Give the watch its own Claude Code login, so renewing it never logs out Claude Code on your computer. In PowerShell:', {
+          marginTop: '4px',
+        }),
+        p('$env:CLAUDE_CONFIG_DIR="$HOME\\.claude-watch"; claude', {
           fontFamily: 'monospace',
           fontSize: '12px',
           color: INK,
           marginTop: '4px',
         }),
-        p('Copy the value of claudeAiOauth.accessToken. On a Mac it is in the Keychain item "Claude Code-credentials".', {
-          marginTop: '8px',
+        p('Log in, type /exit, then open this file and copy everything in it:', { marginTop: '8px' }),
+        p('%USERPROFILE%\\.claude-watch\\.credentials.json', {
+          fontFamily: 'monospace',
+          fontSize: '12px',
+          color: INK,
+          marginTop: '4px',
         }),
-        p('These tokens expire. When the watch says "Token invalid or expired", paste a fresh one here.', {
+        p('Don\'t use that login for anything else. If you do, the watch\'s refresh token stops working and you\'ll need to paste the file again.', {
           marginTop: '8px',
         }),
       ]),
 
-      p('The token is only ever sent to api.anthropic.com.', { margin: '0 16px 24px', fontSize: '12px', textAlign: 'center' }),
+      p('Tokens are only ever sent to api.anthropic.com and platform.claude.com.', { margin: '0 16px 24px', fontSize: '12px', textAlign: 'center' }),
     ])
   },
 })
