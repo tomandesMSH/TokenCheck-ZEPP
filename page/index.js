@@ -9,7 +9,7 @@ const S = W / 480 // scale everything from a 480px design
 // Round screens lose their corners, so keep content inside a narrower, lower band.
 const X = Math.round(ROUND ? W * 0.14 : W * 0.06)
 const CW = W - 2 * X // content width
-const TOP = Math.round(ROUND ? H * 0.12 : H * 0.05)
+const TOP = Math.round(ROUND ? H * 0.15 : H * 0.05)
 const BAR_H = Math.round(16 * S)
 
 const COLOR_TRACK = 0x333333
