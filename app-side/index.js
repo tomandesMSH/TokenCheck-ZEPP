@@ -71,11 +71,14 @@ AppSideService(
       console.log('[TokenCheck] HTTP ' + resp.status + ' raw: ' + JSON.stringify(body))
 
       if (resp.status === 401) return fail('auth', 'Token invalid or expired. Paste a fresh one.')
+      if (resp.status === 403) return fail('auth', 'Token not allowed to read usage (403).')
+      if (resp.status === 429) return fail('http', 'Rate limited. Try again shortly.')
       if (resp.status < 200 || resp.status >= 300) return fail('http', `Server error (HTTP ${resp.status}).`)
       if (!body || typeof body !== 'object') return fail('parse', 'Unexpected response format.')
 
       const fiveHour = parseWindow(body.five_hour)
       const weekly = parseWindow(body.seven_day)
+      if (!fiveHour && !weekly) return fail('parse', 'Usage data missing in response.')
 
       return { ok: true, fiveHour, weekly, fetchedAt: Date.now() }
     },
