@@ -114,8 +114,9 @@ Page(
         click_func: () => this.sync(),
       })
 
-      // Auto-refresh on open.
+      // Auto-refresh on open, then keep the "Resets in" countdown fresh.
       this.sync()
+      this.state.timer = setInterval(() => this.render(), 30 * 1000)
     },
 
     sync() {
@@ -148,6 +149,10 @@ Page(
       this.updateWeek(d.weekly)
       const mins = Math.round((Date.now() - d.fetchedAt) / 60000)
       if (mins > 0 && !this.state.busy) this.status.setProperty(prop.TEXT, `Updated ${mins}m ago`)
+    },
+
+    onDestroy() {
+      if (this.state.timer) clearInterval(this.state.timer)
     },
   }),
 )
