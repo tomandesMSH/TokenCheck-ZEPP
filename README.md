@@ -81,3 +81,20 @@ With `zeus dev` running, or in the Zepp app's developer log, look for:
 The app reads `five_hour` and `seven_day`, using `utilization` (percent, 0–100) and `resets_at`
 (ISO time) from each. If your response looks different, change `parseWindow()` and the two keys
 in `getUsage()` in `app-side/index.js`.
+
+## Errors on the watch
+
+| Message | Meaning |
+| --- | --- |
+| No token. Paste it in the Zepp app settings. | Nothing saved yet |
+| Token invalid or expired. Paste a fresh one. | HTTP 401 |
+| Token not allowed to read usage (403). | The token doesn't have the right scope. Use the token from Claude Code's credentials |
+| No network. Check phone internet. | The phone couldn't reach api.anthropic.com |
+| Phone not reachable. Is Zepp app open? | The watch couldn't reach the Side Service (Bluetooth, or the Zepp app was closed) |
+
+## Notes
+
+- `appId` in `app.json` is a placeholder. If `zeus preview` complains, create an app in the Zepp
+  developer console and paste its ID here.
+- The endpoint is an unofficial one that Claude Code uses. It is sent with the header
+  `anthropic-beta: oauth-2025-04-20`, which it currently requires. It can change without notice.
