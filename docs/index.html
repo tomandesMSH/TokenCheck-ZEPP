@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Check — Claude plan usage on your Zepp OS watch</title>
+<meta name="description" content="A Zepp OS mini-app that shows your Claude plan usage (5-hour and weekly windows) on your watch.">
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --card: #ffffff;
+    --ink: #1f1e1d;
+    --muted: #6b6a68;
+    --line: #e3e1dc;
+    --accent: #d97757;
+    --accent-ink: #b0532f;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1918;
+      --card: #242321;
+      --ink: #f2f0eb;
+      --muted: #a3a19c;
+      --line: #383633;
+      --accent-ink: #e8957a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 1040px; margin: 0 auto; padding: 56px 24px 72px; }
+  a { color: var(--accent-ink); }
+  code { font-family: var(--mono); font-size: 0.9em; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+
+  header h1 { font-size: 40px; line-height: 1.1; margin: 0 0 8px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); font-size: 18px; max-width: 560px; }
+  header .links { margin-top: 16px; display: flex; gap: 20px; font-size: 15px; }
+
+  h2 { font-size: 22px; margin: 64px 0 16px; }
+
+  /* Preview */
+  .preview { display: grid; grid-template-columns: 1fr 320px; gap: 32px; margin-top: 40px; align-items: start; }
+  .stage { display: flex; gap: 40px; justify-content: center; align-items: flex-end; flex-wrap: wrap; padding: 32px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+  .device { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .device figcaption { font-size: 13px; color: var(--muted); }
+  .bezel { background: #2b2b2b; padding: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+  .bezel.square { border-radius: 54px; }
+  .bezel.round { border-radius: 50%; padding: 18px; }
+  .screen { position: relative; overflow: hidden; background: #000; transform-origin: top left; }
+  .screen.square { border-radius: 52px; }
+  .screen.round { border-radius: 50%; }
+  .w { position: absolute; display: flex; align-items: center; white-space: nowrap; overflow: hidden; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .w.right { justify-content: flex-end; }
+  .w.center { justify-content: center; text-align: center; white-space: normal; }
+  .r { position: absolute; }
+  .btn { position: absolute; display: flex; align-items: center; justify-content: center; color: #fff; background: #d97757; cursor: pointer; user-select: none; border: 0; font-family: inherit; }
+  .btn:active { background: #b85f42; }
+
+  .controls { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .controls h3 { margin: 0 0 4px; font-size: 15px; }
+  .controls .hint { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+  .field { margin-bottom: 16px; }
+  .field label { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 4px; }
+  .field label span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  select { width: 100%; font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
+
+  /* Info sections */
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  ol.steps { padding-left: 22px; margin: 0; }
+  ol.steps li { margin-bottom: 14px; }
+  ol.steps li p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+  pre { font-family: var(--mono); font-size: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 8px 0 0; }
+  footer { margin-top: 72px; font-size: 13px; color: var(--muted); }
+
+  @media (max-width: 860px) {
+    .preview { grid-template-columns: 1fr; }
+    .cols { grid-template-columns: 1fr; }
+    header h1 { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Token Check</h1>
+    <p>Your Claude plan usage on your wrist. A Zepp OS mini-app that shows the 5-hour and weekly windows, with a pace marker so you know whether you can keep going.</p>
+    <div class="links">
+      <a href="https://github.com/tomandesMSH/TokenCheck-ZEPP">Source on GitHub</a>
+      <a href="#install">Install</a>
+    </div>
+  </header>
+
+  <section class="preview" aria-label="Interactive preview">
+    <div class="stage" id="stage"></div>
+
+    <form class="controls" id="controls" onsubmit="return false">
+      <h3>Try it</h3>
+      <p class="hint">Move the sliders to see how the watch screen reacts. The white tick on each bar is where you'd be if you spread usage evenly.</p>
+
+      <div class="field">
+        <label for="fivePct">5-hour used <span id="fivePctOut"></span></label>
+        <input type="range" id="fivePct" min="0" max="100" value="18">
+      </div>
+      <div class="field">
+        <label for="fiveLeft">5-hour resets in <span id="fiveLeftOut"></span></label>
+        <input type="range" id="fiveLeft" min="0" max="300" value="83">
+      </div>
+      <hr>
+      <div class="field">
+        <label for="weekPct">Weekly used <span id="weekPctOut"></span></label>
+        <input type="range" id="weekPct" min="0" max="100" value="5">
+      </div>
+      <div class="field">
+        <label for="weekLeft">Weekly resets in <span id="weekLeftOut"></span></label>
+        <input type="range" id="weekLeft" min="0" max="168" value="144">
+      </div>
+      <hr>
+      <div class="field">
+        <label for="state">Status</label>
+        <select id="state">
+          <option value="ok">Synced</option>
+          <option value="syncing">Syncing</option>
+          <option value="no_token">No token saved</option>
+          <option value="auth">Token expired</option>
+          <option value="phone">Phone not reachable</option>
+        </select>
+      </div>
+    </form>
+  </section>
+
+  <h2>How it works</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>Watch</h3>
+      <p>Open the app or tap Sync. The watch asks the phone for fresh numbers, then refreshes every 5 minutes while the screen stays on.</p>
+    </div>
+    <div class="card">
+      <h3>Phone</h3>
+      <p>The side service in the Zepp app reads your token and calls <code>api.anthropic.com/api/oauth/usage</code>. The watch never sees the token.</p>
+    </div>
+    <div class="card">
+      <h3>Private</h3>
+      <p>The token stays in the Zepp app's storage for this mini-app. No analytics and no other hosts.</p>
+    </div>
+  </div>
+
+  <h2 id="install">Install</h2>
+  <ol class="steps">
+    <li>
+      <strong>Install the tools</strong> (Node.js 18 or newer)
+      <pre>npm i -g @zeppos/zeus-cli
+git clone https://github.com/tomandesMSH/TokenCheck-ZEPP
+cd TokenCheck-ZEPP
+npm install</pre>
+    </li>
+    <li>
+      <strong>Turn on developer mode</strong>
+      <p>Zepp app → Profile → Settings → About, tap the Zepp logo 7 times.</p>
+    </li>
+    <li>
+      <strong>Put it on your watch</strong>
+      <pre>zeus login
+zeus preview</pre>
+      <p>Pick your watch, then scan the QR code in Zepp app → Profile → Settings → Developer Mode → Scan.</p>
+    </li>
+    <li>
+      <strong>Add your token</strong>
+      <p>Copy <code>claudeAiOauth.accessToken</code> from <code>~/.claude/.credentials.json</code> (on a Mac, the Keychain item “Claude Code-credentials”). In the Zepp app go to Profile → your watch → App Settings → Token Check and tap <em>Tap to paste token</em>.</p>
+    </li>
+  </ol>
+
+  <footer>
+    Not affiliated with Anthropic or Zepp. The usage endpoint is unofficial and can change without notice.
+  </footer>
+</main>
+
+<script>
+// Mirrors the layout math in page/index.js so the preview matches the device.
+const DEVICES = [
+  { name: 'Amazfit Bip 6 · 390×450', W: 390, H: 450, round: false, display: 250 },
+  { name: 'Round · 480×480', W: 480, H: 480, round: true, display: 250 },
+]
+
+const COLOR = { track: '#2a2a2a', ok: '#d97757', high: '#e5484d', text: '#ffffff', dim: '#8a8a8a', pace: '#ffffff' }
+const FIVE_HOURS = 5 * 3600e3
+const SEVEN_DAYS = 7 * 24 * 3600e3
+const MESSAGES = {
+  ok: 'Updated just now',
+  syncing: 'Syncing…',
+  no_token: 'No token. Paste it in the Zepp app settings.',
+  auth: 'Token invalid or expired. Paste a fresh one.',
+  phone: 'Phone not reachable. Is Zepp app open?',
+}
+
+function resetText(msLeft) {
+  const mins = Math.max(0, Math.round(msLeft / 60000))
+  const d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60
+  if (d > 0) return `Resets in ${d}d ${h}h`
+  return h > 0 ? `Resets in ${h}h ${m}m` : `Resets in ${m}m`
+}
+
+function el(parent, cls, box, style = {}, text) {
+  const e = document.createElement('div')
+  e.className = cls
+  Object.assign(e.style, { left: box.x + 'px', top: box.y + 'px', width: box.w + 'px', height: box.h + 'px' }, style)
+  if (text != null) e.textContent = text
+  parent.appendChild(e)
+  return e
+}
+
+function buildScreen(dev, onSync) {
+  const { W, H, round } = dev
+  const S = (W / 480) * (round ? 0.85 : 1)
+  const px = (n) => Math.round(n * S)
+  const X = Math.round(round ? W * 0.14 : W * 0.07)
+  const CW = W - 2 * X
+  const BAR_H = px(18)
+
+  const screen = document.createElement('div')
+  screen.className = 'screen ' + (round ? 'round' : 'square')
+  Object.assign(screen.style, { width: W + 'px', height: H + 'px' })
+
+  function block(label, y, windowMs) {
+    const rowH = px(56)
+    el(screen, 'w', { x: X, y, w: CW, h: rowH }, { fontSize: px(28) + 'px', color: COLOR.dim }, label)
+    const pct = el(screen, 'w right', { x: X, y, w: CW, h: rowH }, { fontSize: px(48) + 'px' })
+    const barY = y + rowH + px(8)
+    el(screen, 'r', { x: X, y: barY, w: CW, h: BAR_H }, { background: COLOR.track, borderRadius: BAR_H / 2 + 'px' })
+    const fill = el(screen, 'r', { x: X, y: barY, w: 0, h: BAR_H }, { borderRadius: BAR_H / 2 + 'px', transition: 'width .25s, background .25s' })
+    const tickW = Math.max(2, px(4))
+    const tick = el(screen, 'r', { x: X, y: barY - px(5), w: tickW, h: BAR_H + px(10) }, { background: COLOR.pace, borderRadius: tickW / 2 + 'px', transition: 'left .25s' })
+    const infoY = barY + BAR_H + px(8), infoH = px(32)
+    const reset = el(screen, 'w', { x: X, y: infoY, w: CW, h: infoH }, { fontSize: px(22) + 'px', color: COLOR.dim })
+    const note = el(screen, 'w right', { x: X, y: infoY, w: CW, h: infoH }, { fontSize: px(22) + 'px', color: COLOR.dim })
+
+    return (win) => {
+      const p = win ? win.pct : null
+      pct.textContent = p == null ? '--%' : `${Math.round(p)}%`
+      fill.style.width = (p == null ? 0 : Math.max(p > 0 ? BAR_H : 0, Math.round((CW * p) / 100))) + 'px'
+      fill.style.background = p != null && p >= 90 ? COLOR.high : COLOR.ok
+      reset.textContent = win ? resetText(win.msLeft) : ''
+      const f = win ? Math.max(0, Math.min(1, 1 - win.msLeft / windowMs)) : null
+      tick.style.display = f == null ? 'none' : ''
+      if (f != null) tick.style.left = X + Math.min(CW - tickW, Math.round(CW * f)) + 'px'
+      let t = ''
+      if (f != null && p != null) {
+        const diff = Math.round(p - f * 100)
+        t = diff > 0 ? `${diff}% over pace` : diff < 0 ? `${-diff}% under` : 'on pace'
+      }
+      note.textContent = t
+    }
+  }
+
+  const blockH = px(122), blockGap = px(34), statusH = px(52), btnW = px(200), btnH = px(68)
+  const total = 2 * blockH + blockGap + px(22) + statusH + px(14) + btnH
+  const y0 = Math.max(Math.round(round ? H * 0.13 : px(16)), Math.round((H - total) / 2))
+
+  const updFive = block('5-hour', y0, FIVE_HOURS)
+  const updWeek = block('Weekly', y0 + blockH + blockGap, SEVEN_DAYS)
+  const statusY = y0 + 2 * blockH + blockGap + px(22)
+  const status = el(screen, 'w center', { x: X, y: statusY, w: CW, h: statusH }, { fontSize: px(20) + 'px', lineHeight: 1.2 })
+
+  const btn = document.createElement('button')
+  btn.type = 'button'
+  btn.className = 'btn'
+  btn.textContent = 'Sync'
+  Object.assign(btn.style, {
+    left: Math.round((W - btnW) / 2) + 'px', top: statusY + statusH + px(14) + 'px',
+    width: btnW + 'px', height: btnH + 'px', borderRadius: btnH / 2 + 'px', fontSize: px(28) + 'px',
+  })
+  btn.addEventListener('click', onSync)
+  screen.appendChild(btn)
+
+  // Scale the true-pixel screen down to its display size.
+  const scale = dev.display / W
+  screen.style.transform = `scale(${scale})`
+  const holder = document.createElement('div')
+  Object.assign(holder.style, { width: W * scale + 'px', height: H * scale + 'px' })
+  holder.appendChild(screen)
+
+  return {
+    node: holder,
+    update(state) {
+      const hasData = state.status === 'ok' || state.status === 'syncing'
+      updFive(hasData ? state.five : null)
+      updWeek(hasData ? state.week : null)
+      status.textContent = MESSAGES[state.status]
+      status.style.color = state.status === 'ok' || state.status === 'syncing' ? COLOR.dim : COLOR.high
+    },
+  }
+}
+
+const $ = (id) => document.getElementById(id)
+const screens = []
+
+function readState() {
+  const fiveLeft = +$('fiveLeft').value, weekLeft = +$('weekLeft').value
+  $('fivePctOut').textContent = $('fivePct').value + '%'
+  $('weekPctOut').textContent = $('weekPct').value + '%'
+  $('fiveLeftOut').textContent = `${Math.floor(fiveLeft / 60)}h ${fiveLeft % 60}m`
+  $('weekLeftOut').textContent = `${Math.floor(weekLeft / 24)}d ${weekLeft % 24}h`
+  return {
+    five: { pct: +$('fivePct').value, msLeft: fiveLeft * 60e3 },
+    week: { pct: +$('weekPct').value, msLeft: weekLeft * 3600e3 },
+    status: $('state').value,
+  }
+}
+
+function render() {
+  const s = readState()
+  screens.forEach((sc) => sc.update(s))
+}
+
+function fakeSync() {
+  $('state').value = 'syncing'
+  render()
+  setTimeout(() => { $('state').value = 'ok'; render() }, 900)
+}
+
+for (const dev of DEVICES) {
+  const fig = document.createElement('figure')
+  fig.className = 'device'
+  fig.style.margin = 0
+  const bezel = document.createElement('div')
+  bezel.className = 'bezel ' + (dev.round ? 'round' : 'square')
+  const sc = buildScreen(dev, fakeSync)
+  bezel.appendChild(sc.node)
+  const cap = document.createElement('figcaption')
+  cap.textContent = dev.name
+  fig.append(bezel, cap)
+  $('stage').appendChild(fig)
+  screens.push(sc)
+}
+
+$('controls').addEventListener('input', render)
+render()
+</script>
+</body>
+</html>
